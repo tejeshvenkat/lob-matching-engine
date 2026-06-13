@@ -4,7 +4,10 @@ build/
 .cache/
 *.user
 __pycache__/
-analysis/*.png
 analysis/*.csv
+# The committed latency plot is a reproducible showcase (regenerate with
+# analysis/plot_latency.py); ignore any other scratch PNGs.
+analysis/*.png
+!analysis/latency.png
 data/*
 !data/README.md
