@@ -22,6 +22,11 @@ jobs:
           - { name: release, build_type: Release, sanitize: "" }
     steps:
       - uses: actions/checkout@v4
+      - name: Lower ASLR entropy so the sanitizers can map shadow memory
+        # ubuntu-24.04 runners default to vm.mmap_rnd_bits=32, which makes
+        # ASan/UBSan/TSan abort with "unexpected memory mapping". 28 is the
+        # documented value that lets the sanitizer runtimes place their shadow.
+        run: sudo sysctl -w vm.mmap_rnd_bits=28
       - name: Configure
         run: >
           cmake -S . -B build -G Ninja
@@ -44,6 +49,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Lower ASLR entropy so the sanitizers can map shadow memory
+        # ubuntu-24.04 runners default to vm.mmap_rnd_bits=32, which makes
+        # ASan/UBSan/TSan abort with "unexpected memory mapping". 28 is the
+        # documented value that lets the sanitizer runtimes place their shadow.
+        run: sudo sysctl -w vm.mmap_rnd_bits=28
       - name: Configure
         run: >
           cmake -S . -B build -G Ninja
@@ -63,6 +73,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Lower ASLR entropy so the sanitizers can map shadow memory
+        # ubuntu-24.04 runners default to vm.mmap_rnd_bits=32, which makes
+        # ASan/UBSan/TSan abort with "unexpected memory mapping". 28 is the
+        # documented value that lets the sanitizer runtimes place their shadow.
+        run: sudo sysctl -w vm.mmap_rnd_bits=28
       - name: Configure
         run: >
           cmake -S . -B build -G Ninja

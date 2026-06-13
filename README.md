@@ -280,14 +280,23 @@ matrix — {GCC, Clang, MSVC} × {Debug+sanitizers, Release} — plus a dedicate
 TSan job for the queues/determinism and a 60-second libFuzzer run, and prints
 (never asserts) the mini-benchmark numbers.
 
-> **Scope of local verification.** All numbers and the warning-free/sanitizer
-> claims above were verified on **MSVC** (Release `/W4 /WX` and Debug
-> AddressSanitizer) — the only toolchain on the development machine. The GCC and
-> Clang builds, UBSan, TSan, and libFuzzer are configured and run in CI but were
-> not executed locally; the code is held to the common C++20 subset (portable
-> byteswap rather than C++23 `std::byteswap`, `_GNU_SOURCE` for Linux thread
-> affinity, GCC `-Winterference-size` handled, explicit `<cstdlib>` includes) to
-> keep those builds green.
+> **Verification.** The full suite has been run green on all three compiler
+> families locally:
+> | Toolchain | Build | Tests |
+> |---|---|---|
+> | MSVC 19.44 | Release `/W4 /WX`, and `LOB_NATIVE=OFF` | 8/8 pass |
+> | MSVC 19.44 | Debug + AddressSanitizer | 8/8 pass |
+> | GCC 14.3 | `-Wall -Wextra -Wpedantic -Werror -O2` | 8/8 pass |
+> | GCC 14.3 | `-fsanitize=address,undefined` (halt-on-error) | 8/8 pass |
+> | GCC 14.3 | `-fsanitize=thread` | queues + determinism clean |
+> | Clang 19.1 | `-Wall -Wextra -Wpedantic -Werror -O2` | 8/8 pass |
+>
+> GCC/Clang were exercised in their official Docker images via
+> [`ci_local.sh`](ci_local.sh) (which reproduces the table — see its header for
+> the exact `docker run` commands); ThreadSanitizer needs `vm.mmap_rnd_bits=28`
+> (or `setarch -R`) on recent kernels to place its shadow — the CI lowers that on
+> the ubuntu-24.04 runners. The same matrix runs on every push via
+> `.github/workflows/ci.yml`.
 
 ---
 
