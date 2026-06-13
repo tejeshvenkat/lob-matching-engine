@@ -16,6 +16,13 @@
 //   * Warmup ops run before any sample is recorded (default 1M / measured 10M).
 #pragma once
 
+// cpu_set_t / CPU_SET / pthread_setaffinity_np are glibc extensions gated behind
+// _GNU_SOURCE; it must be defined before any system header. This header is the
+// first include in both bench tools, so defining it here is safe.
+#if defined(__linux__) && !defined(_GNU_SOURCE)
+#  define _GNU_SOURCE 1
+#endif
+
 // The optional CSV dump uses std::fopen; MSVC flags it under /W4. This is a
 // benchmark tool writing a local file, not the engine, so opt out of the
 // non-portable *_s replacement rather than fork the code per compiler.

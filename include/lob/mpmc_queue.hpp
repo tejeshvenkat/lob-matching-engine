@@ -31,7 +31,18 @@
 namespace lob {
 
 #if defined(__cpp_lib_hardware_interference_size)
+// GCC warns (-Winterference-size, in -Wall) that this value can shift between
+// compiler versions and so is unsafe across a stable ABI boundary. This project
+// is compiled as one unit (header-only, no shared library), so that does not
+// apply -- silence it locally rather than disable the warning project-wide.
+#  if defined(__GNUC__) && !defined(__clang__)
+#    pragma GCC diagnostic push
+#    pragma GCC diagnostic ignored "-Winterference-size"
+#  endif
 inline constexpr std::size_t kCacheLine = std::hardware_destructive_interference_size;
+#  if defined(__GNUC__) && !defined(__clang__)
+#    pragma GCC diagnostic pop
+#  endif
 #else
 inline constexpr std::size_t kCacheLine = 64;
 #endif

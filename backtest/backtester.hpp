@@ -20,6 +20,7 @@
 #include "strategy.hpp"
 
 #include <cstdint>
+#include <cstdlib>   // std::llabs (libstdc++/libc++ do not pull it via <cmath>)
 #include <vector>
 
 namespace lob::bt {

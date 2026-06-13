@@ -15,6 +15,7 @@
 #include "test.hpp"
 
 #include <cmath>
+#include <cstdlib>   // std::llabs
 #include <vector>
 
 using namespace lob::bt;

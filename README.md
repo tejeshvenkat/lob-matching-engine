@@ -275,11 +275,19 @@ ctest --test-dir build --output-on-failure
 ```
 
 Sanitizers: `gcc-debug-san` / `clang-debug-san` build with ASan+UBSan,
-`clang-tsan` with ThreadSanitizer. **Verified locally:** all 8 suites pass under
-MSVC AddressSanitizer (`msvc-debug` preset). CI (`.github/workflows/ci.yml`)
-runs the full matrix — {GCC, Clang, MSVC} × {Debug+sanitizers, Release} — plus a
-dedicated TSan job for the queues/determinism and a 60-second libFuzzer run, and
-prints (never asserts) the mini-benchmark numbers.
+`clang-tsan` with ThreadSanitizer. CI (`.github/workflows/ci.yml`) runs the full
+matrix — {GCC, Clang, MSVC} × {Debug+sanitizers, Release} — plus a dedicated
+TSan job for the queues/determinism and a 60-second libFuzzer run, and prints
+(never asserts) the mini-benchmark numbers.
+
+> **Scope of local verification.** All numbers and the warning-free/sanitizer
+> claims above were verified on **MSVC** (Release `/W4 /WX` and Debug
+> AddressSanitizer) — the only toolchain on the development machine. The GCC and
+> Clang builds, UBSan, TSan, and libFuzzer are configured and run in CI but were
+> not executed locally; the code is held to the common C++20 subset (portable
+> byteswap rather than C++23 `std::byteswap`, `_GNU_SOURCE` for Linux thread
+> affinity, GCC `-Winterference-size` handled, explicit `<cstdlib>` includes) to
+> keep those builds green.
 
 ---
 
