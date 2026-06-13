@@ -1,0 +1,100 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  linux:
+    name: ${{ matrix.compiler }} ${{ matrix.config.name }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [g++, clang++]
+        config:
+          - { name: debug-san, build_type: Debug, sanitize: "address;undefined" }
+          - { name: release, build_type: Release, sanitize: "" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_CXX_COMPILER=${{ matrix.compiler }}
+          -DCMAKE_BUILD_TYPE=${{ matrix.config.build_type }}
+          -DLOB_SANITIZE="${{ matrix.config.sanitize }}"
+          -DLOB_NATIVE=OFF
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+      - name: Mini-benchmark (numbers are printed, never asserted)
+        if: matrix.config.name == 'release'
+        run: |
+          ./build/bench_book --warmup 100000 --ops 2000000
+          ./build/bench_baseline --warmup 100000 --ops 2000000
+
+  linux-tsan:
+    name: clang++ tsan (queues + determinism)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_CXX_COMPILER=clang++
+          -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          -DLOB_SANITIZE=thread
+          -DLOB_NATIVE=OFF
+      - name: Build
+        run: cmake --build build --target test_mpmc test_determinism
+      - name: Run under TSan
+        run: |
+          ./build/test_mpmc
+          ./build/test_determinism
+
+  linux-fuzz:
+    name: clang++ libFuzzer (ITCH parser)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_CXX_COMPILER=clang++
+          -DCMAKE_BUILD_TYPE=Debug
+          -DLOB_SANITIZE="address;undefined"
+          -DLOB_FUZZ=ON
+          -DLOB_NATIVE=OFF
+      - name: Build fuzzer
+        run: cmake --build build --target fuzz_itch
+      - name: Fuzz for 60 seconds
+        run: ./build/fuzz_itch -max_total_time=60 -max_len=4096
+
+  windows-msvc:
+    name: msvc ${{ matrix.config.name }}
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          - { name: debug, build_type: Debug, sanitize: "" }
+          - { name: release, build_type: Release, sanitize: "" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_CXX_COMPILER=cl
+          -DCMAKE_BUILD_TYPE=${{ matrix.config.build_type }}
+          -DLOB_NATIVE=OFF
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+      - name: Mini-benchmark (numbers are printed, never asserted)
+        if: matrix.config.name == 'release'
+        run: |
+          ./build/bench_book --warmup 100000 --ops 2000000
+          ./build/bench_baseline --warmup 100000 --ops 2000000

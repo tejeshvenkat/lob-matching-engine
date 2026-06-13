@@ -1,0 +1,10 @@
+build/
+.vs/
+.vscode/
+.cache/
+*.user
+__pycache__/
+analysis/*.png
+analysis/*.csv
+data/*
+!data/README.md
