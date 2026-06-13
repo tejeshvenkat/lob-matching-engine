@@ -49,76 +49,105 @@ Params map_params(const double u[5]) {
     return p;
 }
 
-double evaluate(const Params& p, const std::vector<Market>& paths) {
-    double sum = 0.0;
-    for (const Market& mkt : paths) {
-        AvellanedaStoikov as(ASParams{p.gamma, p.kappa, p.size, p.cap, p.min_hs});
-        sum += run_backtest(as, mkt).objective;
-    }
-    return sum / static_cast<double>(paths.size());
+double evaluate(const Params& p, const Market& mkt) {
+    AvellanedaStoikov as(ASParams{p.gamma, p.kappa, p.size, p.cap, p.min_hs});
+    return run_backtest(as, mkt, /*inv_penalty*/0.01, /*boot_seed*/0, /*with_ci*/false).objective;
+}
+
+void stats(const std::vector<double>& v, double& mean, double& sd) {
+    mean = 0.0; for (double x : v) mean += x; mean /= static_cast<double>(v.size());
+    sd = 0.0; for (double x : v) sd += (x - mean) * (x - mean);
+    sd = v.size() > 1 ? std::sqrt(sd / static_cast<double>(v.size() - 1)) : 0.0;
 }
 
 void run_sweep(int n_points) {
-    // A handful of independent market paths so the objective is not overfit to
-    // one realization; the sweep optimizes average out-of-one-path objective.
-    std::vector<Market> paths;
-    for (std::uint64_t s = 0; s < 5; ++s)
-        paths.push_back(generate_market(MarketConfig{}, 7000 + s));
+    // A shorter path keeps the sweep fast; the QMC-vs-PRNG comparison is about
+    // how the SAMPLING covers the parameter cube, not the path length.
+    MarketConfig fast;
+    fast.minutes = 30;
+    const Market mkt = generate_market(fast, /*seed*/7000);
 
-    std::printf("Sobol-QMC vs pseudo-random parameter sweep\n");
-    std::printf("  %d points x 5 dims x %zu market paths; objective = Sharpe - 0.01*|terminal inv|\n\n",
-                n_points, paths.size());
+    std::printf("Sobol-QMC vs pseudo-random over the 5-D strategy-parameter cube\n");
+    std::printf("  params: gamma, kappa, quote_size, inventory_cap, requote(min half-spread)\n");
+    std::printf("  objective = annualized Sharpe - 0.01*|terminal inventory|\n\n");
 
-    // Repeat the comparison over several seeds to show estimate dispersion.
-    constexpr int kReps = 8;
+    // ---- (1) the rigorous QMC claim: faster convergence of the MEAN objective.
+    // QMC integrates a function of bounded variation with error ~ (log N)^d / N,
+    // versus ~ 1/sqrt(N) for Monte Carlo. We estimate the mean objective over
+    // the cube and measure RMSE against a high-N reference; averaging over
+    // randomizations (scrambles / seeds) makes both estimators unbiased so the
+    // comparison is purely about variance.
+    constexpr int kRandomizations = 24;
+    constexpr int kRefPoints = 8192;
+
+    double ref = 0.0;
+    {
+        Sobol sob(5, /*scramble*/1);
+        double u[5];
+        for (int i = 0; i < kRefPoints; ++i) { sob.next(u); ref += evaluate(map_params(u), mkt); }
+        ref /= kRefPoints;
+    }
+
+    std::printf("  mean-objective integration error vs %d-point reference (%d randomizations):\n",
+                kRefPoints, kRandomizations);
+    std::printf("    %6s  %14s  %14s  %8s\n", "N", "Sobol RMSE", "PRNG RMSE", "MC/QMC");
+    for (int N : {16, 32, 64, 128, 256, 512}) {
+        std::vector<double> sob_err, prng_err;
+        for (int r = 0; r < kRandomizations; ++r) {
+            Sobol sob(5, static_cast<std::uint32_t>(1000 + r));
+            double s = 0.0, u[5];
+            for (int i = 0; i < N; ++i) { sob.next(u); s += evaluate(map_params(u), mkt); }
+            sob_err.push_back((s / N - ref) * (s / N - ref));
+
+            std::mt19937_64 rng(0xBEEF + static_cast<unsigned>(r));
+            std::uniform_real_distribution<double> ud(0.0, 1.0);
+            double q = 0.0;
+            for (int i = 0; i < N; ++i) { for (double& x : u) x = ud(rng); q += evaluate(map_params(u), mkt); }
+            prng_err.push_back((q / N - ref) * (q / N - ref));
+        }
+        double sm, sd, pm, pd;
+        stats(sob_err, sm, sd);
+        stats(prng_err, pm, pd);
+        const double sob_rmse = std::sqrt(sm), prng_rmse = std::sqrt(pm);
+        std::printf("    %6d  %14.4f  %14.4f  %7.2fx\n", N, sob_rmse, prng_rmse,
+                    sob_rmse > 0 ? prng_rmse / sob_rmse : 0.0);
+    }
+
+    // ---- (2) the optimization framing: best objective found at a fixed budget.
+    std::printf("\n  best objective found at N=%d (%d randomizations, mean +/- stddev):\n",
+                n_points, kRandomizations);
     std::vector<double> sobol_best, prng_best;
     Params best_params{};
     double best_obj = -1e300;
-
-    for (int rep = 0; rep < kReps; ++rep) {
-        // Sobol: scrambled per rep so each rep is an independent QMC estimate.
-        Sobol sob(5, static_cast<std::uint32_t>(0x5B0 + rep));
-        double s_best = -1e300;
+    for (int r = 0; r < kRandomizations; ++r) {
+        Sobol sob(5, static_cast<std::uint32_t>(0x5B0 + r));
+        double s_best = -1e300, u[5];
         for (int i = 0; i < n_points; ++i) {
-            double u[5];
             sob.next(u);
             const Params p = map_params(u);
-            const double obj = evaluate(p, paths);
+            const double obj = evaluate(p, mkt);
             if (obj > s_best) s_best = obj;
             if (obj > best_obj) { best_obj = obj; best_params = p; }
         }
         sobol_best.push_back(s_best);
 
-        // Pseudo-random: matched budget, different stream per rep.
-        std::mt19937_64 rng(0xA5A5 + static_cast<unsigned>(rep));
+        std::mt19937_64 rng(0xA5A5 + static_cast<unsigned>(r));
         std::uniform_real_distribution<double> ud(0.0, 1.0);
         double p_best = -1e300;
         for (int i = 0; i < n_points; ++i) {
-            double u[5];
             for (double& x : u) x = ud(rng);
             const Params p = map_params(u);
-            const double obj = evaluate(p, paths);
+            const double obj = evaluate(p, mkt);
             if (obj > p_best) p_best = obj;
-            if (obj > best_obj) { best_obj = obj; best_params = p; }
         }
         prng_best.push_back(p_best);
     }
-
-    auto stats = [](const std::vector<double>& v, double& mean, double& sd) {
-        mean = 0.0; for (double x : v) mean += x; mean /= static_cast<double>(v.size());
-        sd = 0.0; for (double x : v) sd += (x - mean) * (x - mean);
-        sd = std::sqrt(sd / static_cast<double>(v.size() - 1));
-    };
     double sm, ss, pm, ps;
     stats(sobol_best, sm, ss);
     stats(prng_best, pm, ps);
-
-    std::printf("  best-found objective over %d reps (mean +/- stddev across reps):\n", kReps);
-    std::printf("    Sobol (QMC):    %.4f +/- %.4f\n", sm, ss);
-    std::printf("    pseudo-random:  %.4f +/- %.4f\n", pm, ps);
-    std::printf("  -> QMC dispersion / PRNG dispersion = %.2f (lower = more reliable optimum)\n",
-                ps > 0 ? ss / ps : 0.0);
-    std::printf("\n  overall best params: gamma=%.3f kappa=%.3f size=%lld cap=%lld min_hs=%.2f  obj=%.4f\n",
+    std::printf("    Sobol (QMC):    %.3f +/- %.3f\n", sm, ss);
+    std::printf("    pseudo-random:  %.3f +/- %.3f\n", pm, ps);
+    std::printf("\n  best params found: gamma=%.3f kappa=%.3f size=%lld cap=%lld min_hs=%.2f  obj=%.3f\n",
                 best_params.gamma, best_params.kappa, static_cast<long long>(best_params.size),
                 static_cast<long long>(best_params.cap), best_params.min_hs, best_obj);
 }

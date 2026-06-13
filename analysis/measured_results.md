@@ -61,3 +61,44 @@ cancel rises from 74 ns (shallow) to 244 ns only because a random order in a
 - Median add-order latency: **122 ns** (target: well under 1 µs). ✓
 - Array+bitmap book is 1.9–4.0x faster than std::map at shallow depth,
   4.6–107x faster at realistic depth.
+
+# Backtester (synthetic market, seed 2026; see market.hpp honesty note)
+
+One 390-minute session, mid random walk (sigma 1 tick/step) with adverse
+selection (flow leans with the impending move). `build/.../run_backtest`.
+
+| strategy            | PnL     | Sharpe (annualized) | 95% CI            | max DD | inventory var | fill rate |
+|---------------------|---------|---------------------|-------------------|--------|---------------|-----------|
+| naive_mm            | 241,892 | 220.6               | [173.9, 280.2]    | 5,446  | 12,810        | 0.637     |
+| avellaneda_stoikov  | 145,099 | 374.6               | [271.2, 666.6]    | 2,033  | 1,266         | 0.610     |
+
+Avellaneda-Stoikov cuts **inventory variance ~10x** (1,266 vs 12,810) and **max
+drawdown ~2.7x** (2,033 vs 5,446) versus the fixed-spread baseline, trading some
+gross PnL for a higher, less risky Sharpe. (Sharpe magnitudes are inflated by
+the synthetic market's simplicity -- the strategy-vs-strategy comparison on the
+same path is the result, not the absolute level. Annualization: per-minute
+Sharpe x sqrt(390*252).)
+
+# Sobol QMC vs pseudo-random parameter sweep
+
+5-D parameter cube (gamma, kappa, quote_size, inventory_cap, requote), 30-min
+path, objective = Sharpe - 0.01*|terminal inventory|. `run_backtest --sweep 256`.
+
+Mean-objective integration error vs an 8192-point reference, 24 randomizations:
+
+| N   | Sobol RMSE | PRNG RMSE | MC/QMC |
+|-----|------------|-----------|--------|
+| 16  | 145.21     | 143.77    | 0.99x  |
+| 32  | 35.78      | 95.84     | 2.68x  |
+| 64  | 25.56      | 91.68     | 3.59x  |
+| 128 | 12.48      | 64.76     | 5.19x  |
+| 256 | 6.86       | 45.94     | 6.70x  |
+| 512 | 4.07       | 36.77     | 9.03x  |
+
+QMC error falls faster than MC (the gap widens with N: ~(log N)^d/N vs
+1/sqrt(N)). Best objective found at N=256 over 24 randomizations: Sobol
+3433.9 +/- 213.9 vs pseudo-random 3390.8 +/- 288.8 -- QMC finds a marginally
+better optimum with lower dispersion.
+
+L2-star discrepancy (test_sobol, d=4, N=1024): Sobol 1.32e-3 vs pseudo-random
+6.44e-3 (4.9x lower) -- the geometric reason QMC wins above.

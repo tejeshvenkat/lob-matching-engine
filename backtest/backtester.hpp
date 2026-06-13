@@ -34,9 +34,12 @@ struct BacktestResult {
     double objective = 0.0;
 };
 
+// with_ci=false skips the (expensive) bootstrap CI -- used by the parameter
+// sweep, which evaluates the objective thousands of times and only needs Sharpe.
 inline BacktestResult run_backtest(Strategy& strat, const Market& mkt,
                                    double inventory_penalty = 0.01,
-                                   std::uint64_t boot_seed = 12345) {
+                                   std::uint64_t boot_seed = 12345,
+                                   bool with_ci = true) {
     QueuePositionFillModel fills;
     double cash = 0.0;
     std::int64_t inventory = 0;
@@ -76,7 +79,16 @@ inline BacktestResult run_backtest(Strategy& strat, const Market& mkt,
     }
 
     BacktestResult res;
-    res.report = summarize(per_min_pnl, inv_series, inventory, quoted_qty, filled_qty, boot_seed);
+    if (with_ci) {
+        res.report = summarize(per_min_pnl, inv_series, inventory, quoted_qty, filled_qty, boot_seed);
+    } else {
+        // Lightweight: Sharpe + inventory only, no bootstrap resampling.
+        res.report.total_pnl = 0.0;
+        for (double v : per_min_pnl) res.report.total_pnl += v;
+        res.report.sharpe = sharpe_annualized(per_min_pnl);
+        res.report.inventory_mean = mean(inv_series);
+        res.report.minutes = per_min_pnl.size();
+    }
     res.terminal_inventory = inventory;
     res.total_pnl = res.report.total_pnl;
     res.objective = res.report.sharpe - inventory_penalty * static_cast<double>(std::llabs(inventory));
