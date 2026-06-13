@@ -8,6 +8,11 @@ jobs:
   linux:
     name: ${{ matrix.compiler }} ${{ matrix.config.name }}
     runs-on: ubuntu-24.04
+    # Make the sanitizers actually gate: UBSan only prints (exit 0) by default,
+    # so without halt_on_error a violation would not fail the job.
+    env:
+      ASAN_OPTIONS: abort_on_error=1:halt_on_error=1
+      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
     strategy:
       fail-fast: false
       matrix:
@@ -95,6 +100,7 @@ jobs:
         run: ctest --test-dir build --output-on-failure
       - name: Mini-benchmark (numbers are printed, never asserted)
         if: matrix.config.name == 'release'
+        shell: cmd
         run: |
-          ./build/bench_book --warmup 100000 --ops 2000000
-          ./build/bench_baseline --warmup 100000 --ops 2000000
+          build\bench_book.exe --warmup 100000 --ops 2000000
+          build\bench_baseline.exe --warmup 100000 --ops 2000000

@@ -3,6 +3,12 @@ build/
 .vscode/
 .cache/
 *.user
+# stray compiler artifacts (e.g. cl.exe writing .obj to cwd)
+*.obj
+*.o
+*.exe
+*.pdb
+*.ilk
 __pycache__/
 analysis/*.csv
 # The committed latency plot is a reproducible showcase (regenerate with
