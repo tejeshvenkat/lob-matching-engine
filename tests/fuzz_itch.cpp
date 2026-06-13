@@ -16,6 +16,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>   // std::abort
 #include <span>
 #include <vector>
 

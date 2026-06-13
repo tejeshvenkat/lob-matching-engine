@@ -10,6 +10,7 @@
 #include "strategy.hpp"
 
 #include <cmath>
+#include <cstdint>
 
 namespace lob::bt {
 

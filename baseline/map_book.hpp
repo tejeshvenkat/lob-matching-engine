@@ -20,6 +20,7 @@
 #include "lob/types.hpp"
 #include "lob/order_book.hpp"  // RejectReason, BookConfig -- shared vocabulary
 
+#include <cstddef>
 #include <cstdint>
 #include <deque>
 #include <map>

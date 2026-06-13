@@ -12,6 +12,8 @@
 #include "order.hpp"
 #include "types.hpp"
 
+#include <cstdint>
+
 namespace lob {
 
 struct PriceLevel {

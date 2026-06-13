@@ -8,6 +8,10 @@
 #include "bench_common.hpp"
 #include "baseline/map_book.hpp"
 
+#include <cstddef>
+#include <cstdio>
+#include <vector>
+
 namespace {
 
 class BaselineAdapter {

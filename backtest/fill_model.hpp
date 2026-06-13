@@ -27,6 +27,7 @@
 #include "strategy.hpp"
 
 #include <algorithm>
+#include <cstdint>
 
 namespace lob::bt {
 

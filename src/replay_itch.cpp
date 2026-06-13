@@ -24,6 +24,7 @@
 #include "lob/itch/itch_book_builder.hpp"
 #include "lob/itch/itch_parser.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>

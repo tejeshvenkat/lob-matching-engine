@@ -15,7 +15,10 @@
 #include "test.hpp"
 
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstdlib>   // std::llabs
+#include <random>    // std::mt19937_64 in the bootstrap-CI test
 #include <vector>
 
 using namespace lob::bt;

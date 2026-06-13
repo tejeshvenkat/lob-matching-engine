@@ -14,8 +14,11 @@
 #include "lob/itch/itch_parser.hpp"
 #include "test.hpp"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
+#include <span>
+#include <vector>
 #include <vector>
 
 using namespace lob::itch;

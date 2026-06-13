@@ -16,6 +16,7 @@
 #include "flat_hash.hpp"
 #include "order.hpp"
 
+#include <cstddef>
 #include <cstdint>
 
 namespace lob {

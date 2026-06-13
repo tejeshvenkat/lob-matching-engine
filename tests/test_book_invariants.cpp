@@ -11,6 +11,8 @@
 #include "lob/matching_engine.hpp"
 #include "lob/order_book.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <new>
 #include <random>

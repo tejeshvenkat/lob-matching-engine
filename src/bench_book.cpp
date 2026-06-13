@@ -9,6 +9,10 @@
 #include "bench_common.hpp"
 #include "lob/matching_engine.hpp"
 
+#include <cstddef>
+#include <cstdio>
+#include <vector>
+
 namespace {
 
 class EngineAdapter {

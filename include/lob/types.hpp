@@ -20,6 +20,7 @@
 // code as a raw int64_t.
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 

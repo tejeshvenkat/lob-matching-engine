@@ -34,6 +34,8 @@
 #include "lob/hist.hpp"
 #include "lob/types.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>

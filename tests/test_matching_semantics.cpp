@@ -10,6 +10,9 @@
 #include "baseline/map_book.hpp"
 #include "test.hpp"
 
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
 #include <random>
 #include <unordered_map>
 #include <vector>

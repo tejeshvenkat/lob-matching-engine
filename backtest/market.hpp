@@ -16,6 +16,7 @@
 #include "strategy.hpp"
 
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <deque>
 #include <random>

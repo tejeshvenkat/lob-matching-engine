@@ -13,6 +13,9 @@
 #include "lob/pipeline.hpp"
 #include "test.hpp"
 
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
 #include <random>
 #include <vector>
 

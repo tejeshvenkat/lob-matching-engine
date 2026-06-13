@@ -23,6 +23,7 @@
 
 #include "order_book.hpp"
 
+#include <cstdint>
 #include <vector>
 
 namespace lob {

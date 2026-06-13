@@ -19,6 +19,7 @@
 #include "price_level.hpp"
 
 #include <bit>
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 

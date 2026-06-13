@@ -16,6 +16,7 @@
 #include "types.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 
 namespace lob {

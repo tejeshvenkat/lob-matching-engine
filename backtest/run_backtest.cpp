@@ -13,6 +13,9 @@
 #include "backtest/naive_mm.hpp"
 #include "backtest/sobol.hpp"
 
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>

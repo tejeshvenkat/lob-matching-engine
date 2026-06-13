@@ -19,6 +19,7 @@
 #include "metrics.hpp"
 #include "strategy.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>   // std::llabs (libstdc++/libc++ do not pull it via <cmath>)
 #include <vector>

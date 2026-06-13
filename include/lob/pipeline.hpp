@@ -20,6 +20,7 @@
 #include "mpmc_queue.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <thread>
 #include <vector>
