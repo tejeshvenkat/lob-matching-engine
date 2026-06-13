@@ -69,7 +69,7 @@ lob_configure(run_backtest)
 # ---- tests ------------------------------------------------------------------
 enable_testing()
 foreach(t test_book_invariants test_matching_semantics test_itch_parser
-          test_determinism test_mpmc test_sobol)
+          test_determinism test_mpmc test_sobol test_backtest)
     add_executable(${t} tests/${t}.cpp)
     lob_configure(${t})
     add_test(NAME ${t} COMMAND ${t})
